@@ -20,12 +20,12 @@ locals {
 ###################################################
 
 module "this" {
+  source = "../ssm-parameter-store-parameter"
+
   for_each = {
     for parameter in var.parameters :
     parameter.name => parameter
   }
-
-  source = "../ssm-parameter-store-parameter"
 
   region = var.region
 
