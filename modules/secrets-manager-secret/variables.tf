@@ -35,6 +35,7 @@ variable "binary_value" {
   type        = string
   default     = null
   nullable    = true
+  sensitive   = true
 }
 
 variable "kv_value" {
@@ -42,6 +43,7 @@ variable "kv_value" {
   type        = map(string)
   default     = {}
   nullable    = false
+  sensitive   = true
 }
 
 variable "text_value" {
@@ -49,6 +51,63 @@ variable "text_value" {
   type        = string
   default     = null
   nullable    = true
+  sensitive   = true
+}
+
+variable "kv_value_wo" {
+  description = "(Optional) A write-only map of strings for the current `KEY_VALUE` secret. The module encodes it as JSON. This input is ephemeral and must be specified together with `value_wo_version`."
+  type        = map(string)
+  default     = null
+  nullable    = true
+  sensitive   = true
+  ephemeral   = true
+
+  validation {
+    condition     = (var.kv_value_wo != null) == (var.type == "KEY_VALUE" && var.value_wo_version != null)
+    error_message = "Specify `kv_value_wo` together with `value_wo_version` only for a `KEY_VALUE` secret."
+  }
+  validation {
+    condition     = var.kv_value_wo == null ? true : length(var.kv_value_wo) > 0
+    error_message = "`kv_value_wo` must contain at least one entry."
+  }
+}
+
+variable "text_value_wo" {
+  description = "(Optional) A write-only string for the current `TEXT` secret. This input is ephemeral and must be specified together with `value_wo_version`."
+  type        = string
+  default     = null
+  nullable    = true
+  sensitive   = true
+  ephemeral   = true
+
+  validation {
+    condition     = (var.text_value_wo != null) == (var.type == "TEXT" && var.value_wo_version != null)
+    error_message = "Specify `text_value_wo` together with `value_wo_version` only for a `TEXT` secret."
+  }
+  validation {
+    condition     = var.text_value_wo == null ? true : length(var.text_value_wo) > 0
+    error_message = "`text_value_wo` must not be empty."
+  }
+}
+
+variable "value_wo_version" {
+  description = "(Optional) A positive integer known at plan time. Increment it to publish a new write-only secret version. Required with `kv_value_wo` or `text_value_wo`. Cannot be combined with `kv_value`, `text_value` or `binary_value`."
+  type        = number
+  default     = null
+  nullable    = true
+
+  validation {
+    condition     = var.value_wo_version == null ? true : var.value_wo_version > 0 && floor(var.value_wo_version) == var.value_wo_version
+    error_message = "`value_wo_version` must be a positive integer."
+  }
+  validation {
+    condition     = var.value_wo_version == null || var.type != "BINARY"
+    error_message = "Write-only values require a `KEY_VALUE` or `TEXT` secret."
+  }
+  validation {
+    condition     = var.value_wo_version == null || (length(var.kv_value) == 0 && var.text_value == null && var.binary_value == null)
+    error_message = "Omit `kv_value`, `text_value` and `binary_value` when using a write-only value."
+  }
 }
 
 variable "versions" {
@@ -65,8 +124,9 @@ variable "versions" {
     text_value   = optional(string)
     labels       = set(string)
   }))
-  default  = []
-  nullable = false
+  default   = []
+  nullable  = false
+  sensitive = true
 
   validation {
     condition = alltrue([

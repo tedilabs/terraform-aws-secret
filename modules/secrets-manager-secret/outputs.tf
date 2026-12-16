@@ -28,40 +28,24 @@ output "type" {
   value       = var.type
 }
 
-output "value" {
-  description = "The secret value in the current version of the secret with `AWSCURRENT` staging label."
-  value = (length(aws_secretsmanager_secret_version.latest) > 0
-    ? try(
-      jsondecode(aws_secretsmanager_secret_version.latest[0].secret_string),
-      coalesce(
-        aws_secretsmanager_secret_version.latest[0].secret_string,
-        aws_secretsmanager_secret_version.latest[0].secret_binary,
-      ),
-      null,
-    )
-    : null
-  )
-  sensitive = true
+output "latest_version" {
+  description = "The AWS version ID and staging labels for the module-managed current version, or null if no current value is configured."
+  value = one([
+    for version in aws_secretsmanager_secret_version.latest : {
+      id     = version.version_id
+      labels = version.version_stages
+    }
+  ])
 }
 
 output "versions" {
-  description = "A list of versions other than the current version of the secret."
+  description = "The AWS version ID and staging labels for each additional version."
   value = [
-    for id, version in aws_secretsmanager_secret_version.versions : {
-      id  = id
-      arn = version.arn
-      value = try(
-        jsondecode(version.secret_string),
-        coalesce(
-          version.secret_string,
-          version.secret_binary,
-        ),
-        null,
-      )
+    for version in aws_secretsmanager_secret_version.versions : {
+      id     = version.version_id
       labels = version.version_stages
     }
   ]
-  sensitive = true
 }
 
 output "kms_key" {
