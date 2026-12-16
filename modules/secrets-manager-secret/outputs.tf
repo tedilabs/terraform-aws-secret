@@ -29,8 +29,8 @@ output "type" {
 }
 
 output "value" {
-  description = "The secret value in the current version of the secret with `AWSCURRENT` staging label."
-  value = (length(aws_secretsmanager_secret_version.latest) > 0
+  description = "The secret value in the current version of the secret with `AWSCURRENT` staging label. Returns `null` for write-only values."
+  value = (var.value_wo_version == null && length(aws_secretsmanager_secret_version.latest) > 0
     ? try(
       jsondecode(aws_secretsmanager_secret_version.latest[0].secret_string),
       coalesce(

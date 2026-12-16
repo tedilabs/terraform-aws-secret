@@ -89,6 +89,7 @@ locals {
 
 resource "aws_secretsmanager_secret_version" "latest" {
   count = anytrue([
+    var.value_wo_version != null,
     var.type == "BINARY" && var.binary_value != null,
     var.type == "TEXT" && var.text_value != null,
     var.type == "KEY_VALUE" && length(var.kv_value) > 0,
@@ -98,8 +99,10 @@ resource "aws_secretsmanager_secret_version" "latest" {
 
   secret_id = aws_secretsmanager_secret.this.arn
 
-  secret_string = local.latest.value
-  secret_binary = local.latest.binary
+  secret_string            = var.value_wo_version == null ? local.latest.value : null
+  secret_binary            = local.latest.binary
+  secret_string_wo         = var.kv_value_wo != null ? jsonencode(var.kv_value_wo) : var.text_value_wo
+  secret_string_wo_version = var.value_wo_version
 
   lifecycle {
     create_before_destroy = true
