@@ -53,7 +53,9 @@ application so it can read the value from Secrets Manager at runtime.
 `versions[*].arn` has been removed. Use the top-level `arn` output instead.
 `versions[*].id` now contains the AWS version ID. The previous content digest
 remains in Terraform resource addresses to avoid replacing existing versions.
-The `versions` output exposes only IDs and staging labels. Use public labels.
+The new `latest_version` output has the same `id` and `labels` fields as each
+entry in `versions`. It returns `null` when no current value is configured.
+Use public staging labels.
 Terraform redacts the regular value inputs and the entire `versions` input in
 CLI output, but still stores the corresponding payloads in state.
 
@@ -124,6 +126,7 @@ CLI output, but still stores the corresponding payloads in state.
 | <a name="output_description"></a> [description](#output\_description) | The description of the secret. |
 | <a name="output_id"></a> [id](#output\_id) | The ID of the Secrets Manager secret. |
 | <a name="output_kms_key"></a> [kms\_key](#output\_kms\_key) | The ARN or Id of the AWS KMS key which is used to encrypt the secret values in this secret. |
+| <a name="output_latest_version"></a> [latest\_version](#output\_latest\_version) | The AWS version ID and staging labels for the module-managed current version, or null if no current value is configured. |
 | <a name="output_name"></a> [name](#output\_name) | The name of the secret. |
 | <a name="output_overwrite_in_replicas"></a> [overwrite\_in\_replicas](#output\_overwrite\_in\_replicas) | Whether to overwrite a secret with the same name in the destination region during replication. |
 | <a name="output_policy"></a> [policy](#output\_policy) | The Resource Policy for the secret. |

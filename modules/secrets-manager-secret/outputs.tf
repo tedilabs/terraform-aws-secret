@@ -28,6 +28,16 @@ output "type" {
   value       = var.type
 }
 
+output "latest_version" {
+  description = "The AWS version ID and staging labels for the module-managed current version, or null if no current value is configured."
+  value = one([
+    for version in aws_secretsmanager_secret_version.latest : {
+      id     = version.version_id
+      labels = version.version_stages
+    }
+  ])
+}
+
 output "versions" {
   description = "The AWS version ID and staging labels for each additional version."
   value = [

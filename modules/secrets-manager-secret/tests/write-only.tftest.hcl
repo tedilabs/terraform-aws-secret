@@ -23,6 +23,17 @@ run "write_only_key_value" {
     )
     error_message = "The default KEY_VALUE type must use only the write-only argument."
   }
+
+  assert {
+    condition = (
+      !issensitive(jsonencode(output.latest_version)) &&
+      output.latest_version == {
+        id     = aws_secretsmanager_secret_version.latest[0].version_id
+        labels = aws_secretsmanager_secret_version.latest[0].version_stages
+      }
+    )
+    error_message = "A write-only version must expose only its AWS version ID and staging labels."
+  }
 }
 
 run "write_only_text" {
@@ -173,6 +184,14 @@ run "legacy_text_and_label" {
   }
   assert {
     condition = (
+      keys(output.latest_version) == keys(one(output.versions)) &&
+      output.latest_version.id == aws_secretsmanager_secret_version.latest[0].version_id &&
+      output.latest_version.labels == aws_secretsmanager_secret_version.latest[0].version_stages
+    )
+    error_message = "The latest version must have the same fields as additional versions and report its own metadata."
+  }
+  assert {
+    condition = (
       !issensitive(jsonencode(output.versions)) &&
       one(output.versions).id == aws_secretsmanager_secret_version.versions[md5("other")].version_id &&
       output.arn == aws_secretsmanager_secret.this.arn &&
@@ -197,7 +216,7 @@ run "legacy_binary" {
 run "no_value" {
   command = plan
   assert {
-    condition     = length(aws_secretsmanager_secret_version.latest) == 0
-    error_message = "An empty secret must not create a current version."
+    condition     = length(aws_secretsmanager_secret_version.latest) == 0 && output.latest_version == null
+    error_message = "An empty secret must have no current version and return null for latest_version."
   }
 }
