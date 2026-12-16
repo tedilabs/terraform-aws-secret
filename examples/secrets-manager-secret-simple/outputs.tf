@@ -1,4 +1,3 @@
 output "secret" {
-  value     = module.secret
-  sensitive = true
+  value = module.secret
 }

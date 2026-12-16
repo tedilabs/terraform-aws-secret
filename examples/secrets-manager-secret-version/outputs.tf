@@ -4,5 +4,4 @@ output "secret" {
     kv     = module.secret__kv
     binary = module.secret__binary
   }
-  sensitive = true
 }

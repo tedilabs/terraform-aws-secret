@@ -35,6 +35,7 @@ variable "binary_value" {
   type        = string
   default     = null
   nullable    = true
+  sensitive   = true
 }
 
 variable "kv_value" {
@@ -42,6 +43,7 @@ variable "kv_value" {
   type        = map(string)
   default     = {}
   nullable    = false
+  sensitive   = true
 }
 
 variable "text_value" {
@@ -49,6 +51,7 @@ variable "text_value" {
   type        = string
   default     = null
   nullable    = true
+  sensitive   = true
 }
 
 variable "kv_value_wo" {
@@ -121,8 +124,9 @@ variable "versions" {
     text_value   = optional(string)
     labels       = set(string)
   }))
-  default  = []
-  nullable = false
+  default   = []
+  nullable  = false
+  sensitive = true
 
   validation {
     condition = alltrue([

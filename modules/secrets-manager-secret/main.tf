@@ -110,18 +110,19 @@ resource "aws_secretsmanager_secret_version" "latest" {
 }
 
 resource "aws_secretsmanager_secret_version" "versions" {
-  for_each = {
-    for version in local.versions :
-    version.id => version
-  }
+  # Preserve the existing digest-based addresses without exposing the payloads to for_each.
+  for_each = nonsensitive({
+    for index, version in local.versions :
+    version.id => index
+  })
 
   region = var.region
 
   secret_id = aws_secretsmanager_secret.this.arn
 
-  secret_string  = each.value.value
-  secret_binary  = each.value.binary
-  version_stages = each.value.labels
+  secret_string  = local.versions[each.value].value
+  secret_binary  = local.versions[each.value].binary
+  version_stages = nonsensitive(local.versions[each.value].labels)
 
   lifecycle {
     create_before_destroy = true

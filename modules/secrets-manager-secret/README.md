@@ -34,14 +34,25 @@ module "secret" {
 
 Increment `value_wo_version` to publish a new version. Terraform cannot detect
 a change to the value alone. Keep the revision known at plan time and supply
-the same secret again when applying a saved plan. The `value` output is `null`
-in write-only mode.
+the same secret again when applying a saved plan.
 
 The module passes the current value to the provider's write-only
 `secret_string_wo` argument. Keep the source ephemeral too. A managed
 `random_password` resource or a regular data source can still store the value
 in state. Switching inputs does not remove secrets from historical plans or
 state. Binary values and additional labeled `versions` remain state-backed.
+
+## Upgrading from 0.8.x
+
+The module no longer exports `value` or `versions[*].value`. Update callers and
+remote state consumers that read those fields. Pass the secret ARN to the
+application so it can read the value from Secrets Manager at runtime.
+
+`versions[*].id` now contains the AWS version ID. The previous content digest
+remains in Terraform resource addresses to avoid replacing existing versions.
+The `versions` output exposes only IDs, ARNs and staging labels. Use public
+labels. Terraform redacts the regular value inputs and the entire `versions`
+input in CLI output, but still stores the corresponding payloads in state.
 
 <!-- BEGIN_TF_DOCS -->
 ## Requirements
@@ -118,6 +129,5 @@ state. Binary values and additional labeled `versions` remain state-backed.
 | <a name="output_resource_group"></a> [resource\_group](#output\_resource\_group) | The resource group created to manage resources in this module. |
 | <a name="output_rotation"></a> [rotation](#output\_rotation) | The configuration of the automatic rotation for the secret. |
 | <a name="output_type"></a> [type](#output\_type) | The type of the secret. |
-| <a name="output_value"></a> [value](#output\_value) | The secret value in the current version of the secret with `AWSCURRENT` staging label. Returns `null` for write-only values. |
-| <a name="output_versions"></a> [versions](#output\_versions) | A list of versions other than the current version of the secret. |
+| <a name="output_versions"></a> [versions](#output\_versions) | The AWS version ID, secret ARN and staging labels for each additional version. |
 <!-- END_TF_DOCS -->

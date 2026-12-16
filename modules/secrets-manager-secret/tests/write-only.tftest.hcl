@@ -19,8 +19,7 @@ run "write_only_key_value" {
     condition = (
       aws_secretsmanager_secret_version.latest[0].secret_string_wo_version == 1 &&
       aws_secretsmanager_secret_version.latest[0].secret_string == null &&
-      aws_secretsmanager_secret_version.latest[0].secret_binary == null &&
-      output.value == null
+      aws_secretsmanager_secret_version.latest[0].secret_binary == null
     )
     error_message = "The default KEY_VALUE type must use only the write-only argument."
   }
@@ -38,10 +37,9 @@ run "write_only_text" {
   assert {
     condition = (
       aws_secretsmanager_secret_version.latest[0].secret_string_wo_version == 2 &&
-      aws_secretsmanager_secret_version.latest[0].secret_string == null &&
-      output.value == null
+      aws_secretsmanager_secret_version.latest[0].secret_string == null
     )
-    error_message = "Changing the revision must keep the new text out of state and outputs."
+    error_message = "Changing the revision must keep the new text out of the regular secret string."
   }
 }
 
@@ -145,8 +143,12 @@ run "legacy_key_value" {
     kv_value = { username = "legacy" }
   }
   assert {
-    condition     = output.value.username == "legacy" && aws_secretsmanager_secret_version.latest[0].secret_string_wo_version == null
-    error_message = "A legacy key/value secret must still expose its decoded value."
+    condition = (
+      issensitive(var.kv_value) &&
+      jsondecode(aws_secretsmanager_secret_version.latest[0].secret_string).username == "legacy" &&
+      aws_secretsmanager_secret_version.latest[0].secret_string_wo_version == null
+    )
+    error_message = "The regular key/value input must be sensitive and still write JSON."
   }
 }
 
@@ -158,8 +160,22 @@ run "legacy_text_and_label" {
     versions   = [{ text_value = "other", labels = ["EXAMPLE"] }]
   }
   assert {
-    condition     = output.value == "legacy" && one(output.versions).value == "other"
-    error_message = "Legacy text and labeled versions must retain their values."
+    condition = (
+      issensitive(var.text_value) && issensitive(var.versions) &&
+      aws_secretsmanager_secret_version.latest[0].secret_string == "legacy" &&
+      aws_secretsmanager_secret_version.versions[md5("other")].secret_string == "other"
+    )
+    error_message = "Text and labeled versions must keep their values and resource addresses with sensitive inputs."
+  }
+  assert {
+    condition = (
+      !issensitive(jsonencode(output.versions)) &&
+      keys(one(output.versions)) == ["arn", "id", "labels"] &&
+      one(output.versions).id == aws_secretsmanager_secret_version.versions[md5("other")].version_id &&
+      one(output.versions).arn == output.arn &&
+      one(one(output.versions).labels) == "EXAMPLE"
+    )
+    error_message = "Only the ARN, AWS version ID and labels should be exposed."
   }
 }
 
@@ -170,15 +186,15 @@ run "legacy_binary" {
     binary_value = "YWJj"
   }
   assert {
-    condition     = output.value == "YWJj"
-    error_message = "A legacy binary secret must retain its base64 value."
+    condition     = issensitive(var.binary_value) && aws_secretsmanager_secret_version.latest[0].secret_binary == "YWJj"
+    error_message = "The regular binary input must be sensitive and retain its base64 value."
   }
 }
 
 run "no_value" {
   command = plan
   assert {
-    condition     = length(aws_secretsmanager_secret_version.latest) == 0 && output.value == null
+    condition     = length(aws_secretsmanager_secret_version.latest) == 0
     error_message = "An empty secret must not create a current version."
   }
 }

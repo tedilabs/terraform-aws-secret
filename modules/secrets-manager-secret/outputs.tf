@@ -28,40 +28,15 @@ output "type" {
   value       = var.type
 }
 
-output "value" {
-  description = "The secret value in the current version of the secret with `AWSCURRENT` staging label. Returns `null` for write-only values."
-  value = (var.value_wo_version == null && length(aws_secretsmanager_secret_version.latest) > 0
-    ? try(
-      jsondecode(aws_secretsmanager_secret_version.latest[0].secret_string),
-      coalesce(
-        aws_secretsmanager_secret_version.latest[0].secret_string,
-        aws_secretsmanager_secret_version.latest[0].secret_binary,
-      ),
-      null,
-    )
-    : null
-  )
-  sensitive = true
-}
-
 output "versions" {
-  description = "A list of versions other than the current version of the secret."
+  description = "The AWS version ID, secret ARN and staging labels for each additional version."
   value = [
-    for id, version in aws_secretsmanager_secret_version.versions : {
-      id  = id
-      arn = version.arn
-      value = try(
-        jsondecode(version.secret_string),
-        coalesce(
-          version.secret_string,
-          version.secret_binary,
-        ),
-        null,
-      )
+    for version in aws_secretsmanager_secret_version.versions : {
+      id     = version.version_id
+      arn    = aws_secretsmanager_secret.this.arn
       labels = version.version_stages
     }
   ]
-  sensitive = true
 }
 
 output "kms_key" {
