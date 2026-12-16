@@ -44,15 +44,18 @@ state. Binary values and additional labeled `versions` remain state-backed.
 
 ## Upgrading from 0.8.x
 
+This module now requires AWS provider 6.75.0 or later.
+
 The module no longer exports `value` or `versions[*].value`. Update callers and
 remote state consumers that read those fields. Pass the secret ARN to the
 application so it can read the value from Secrets Manager at runtime.
 
+`versions[*].arn` has been removed. Use the top-level `arn` output instead.
 `versions[*].id` now contains the AWS version ID. The previous content digest
 remains in Terraform resource addresses to avoid replacing existing versions.
-The `versions` output exposes only IDs, ARNs and staging labels. Use public
-labels. Terraform redacts the regular value inputs and the entire `versions`
-input in CLI output, but still stores the corresponding payloads in state.
+The `versions` output exposes only IDs and staging labels. Use public labels.
+Terraform redacts the regular value inputs and the entire `versions` input in
+CLI output, but still stores the corresponding payloads in state.
 
 <!-- BEGIN_TF_DOCS -->
 ## Requirements
@@ -60,14 +63,14 @@ input in CLI output, but still stores the corresponding payloads in state.
 | Name | Version |
 | ---- | ------- |
 | <a name="requirement_terraform"></a> [terraform](#requirement\_terraform) | >= 1.16 |
-| <a name="requirement_aws"></a> [aws](#requirement\_aws) | >= 6.12 |
+| <a name="requirement_aws"></a> [aws](#requirement\_aws) | >= 6.75.0 |
 | <a name="requirement_telemetry"></a> [telemetry](#requirement\_telemetry) | >= 0.2.0 |
 
 ## Providers
 
 | Name | Version |
 | ---- | ------- |
-| <a name="provider_aws"></a> [aws](#provider\_aws) | >= 6.12 |
+| <a name="provider_aws"></a> [aws](#provider\_aws) | >= 6.75.0 |
 
 ## Modules
 
@@ -129,5 +132,5 @@ input in CLI output, but still stores the corresponding payloads in state.
 | <a name="output_resource_group"></a> [resource\_group](#output\_resource\_group) | The resource group created to manage resources in this module. |
 | <a name="output_rotation"></a> [rotation](#output\_rotation) | The configuration of the automatic rotation for the secret. |
 | <a name="output_type"></a> [type](#output\_type) | The type of the secret. |
-| <a name="output_versions"></a> [versions](#output\_versions) | The AWS version ID, secret ARN and staging labels for each additional version. |
+| <a name="output_versions"></a> [versions](#output\_versions) | The AWS version ID and staging labels for each additional version. |
 <!-- END_TF_DOCS -->

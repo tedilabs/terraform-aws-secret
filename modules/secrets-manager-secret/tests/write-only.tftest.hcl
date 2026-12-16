@@ -168,14 +168,17 @@ run "legacy_text_and_label" {
     error_message = "Text and labeled versions must keep their values and resource addresses with sensitive inputs."
   }
   assert {
+    condition     = keys(one(output.versions)) == ["id", "labels"]
+    error_message = "Versions must expose only AWS version IDs and labels."
+  }
+  assert {
     condition = (
       !issensitive(jsonencode(output.versions)) &&
-      keys(one(output.versions)) == ["arn", "id", "labels"] &&
       one(output.versions).id == aws_secretsmanager_secret_version.versions[md5("other")].version_id &&
-      one(output.versions).arn == output.arn &&
+      output.arn == aws_secretsmanager_secret.this.arn &&
       one(one(output.versions).labels) == "EXAMPLE"
     )
-    error_message = "Only the ARN, AWS version ID and labels should be exposed."
+    error_message = "The version metadata and top-level secret ARN must match the AWS resources."
   }
 }
 

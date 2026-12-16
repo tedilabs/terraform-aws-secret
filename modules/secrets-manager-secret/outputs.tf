@@ -29,11 +29,10 @@ output "type" {
 }
 
 output "versions" {
-  description = "The AWS version ID, secret ARN and staging labels for each additional version."
+  description = "The AWS version ID and staging labels for each additional version."
   value = [
     for version in aws_secretsmanager_secret_version.versions : {
       id     = version.version_id
-      arn    = aws_secretsmanager_secret.this.arn
       labels = version.version_stages
     }
   ]
